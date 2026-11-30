@@ -1,0 +1,21 @@
+{
+ "name": "Lliga Fantasy",
+ "short_name": "Fantasy",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#0e0e16",
+ "theme_color": "#d7261f",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

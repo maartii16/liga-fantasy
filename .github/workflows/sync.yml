@@ -1,0 +1,87 @@
+name: Sync
+
+on:
+  schedule:
+    - cron: "17 6 * * *"      # cada dia a les 7:17 (hora de Madrid a l'hivern)
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "refresh | exclude | include | copa"
+        default: "refresh"
+        required: false
+      id:
+        required: false
+        default: ""
+      reason:
+        required: false
+        default: ""
+      league:
+        required: false
+        default: ""
+      round:
+        required: false
+        default: ""
+      week:
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install cryptography==44.0.0
+
+      - name: Sincronitzar lligues
+        id: run
+        env:
+          LALIGA_TOKENS: ${{ secrets.LALIGA_TOKENS }}
+          APP_PIN: ${{ secrets.APP_PIN }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+          IN_ACTION: ${{ inputs.action }}
+          IN_ID: ${{ inputs.id }}
+          IN_REASON: ${{ inputs.reason }}
+          IN_LEAGUE: ${{ inputs.league }}
+          IN_ROUND: ${{ inputs.round }}
+          IN_WEEK: ${{ inputs.week }}
+        run: python ci_run.py
+
+      - name: Guardar estat xifrat
+        if: always()
+        run: |
+          git config user.name "liga-fantasy-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add state.enc
+          git diff --cached --quiet || git commit -m "Actualitza estat [skip ci]"
+          git push
+
+      - uses: actions/configure-pages@v5
+        if: always()
+
+      - uses: actions/upload-pages-artifact@v3
+        if: always()
+        with:
+          path: site
+
+      - id: deployment
+        if: always()
+        uses: actions/deploy-pages@v4
